@@ -1,0 +1,45 @@
+import { readFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+let pass = 0, fail = 0;
+const check = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? "✓" : "✗") + " " + name); };
+for (const f of ["index.html","README.md","LICENSE","docs/PARITY_AND_LIMITS.md","assets/logo.svg","tests/test.mjs"])
+  check("exists " + f, existsSync(join(root, f)));
+const html = readFileSync(join(root, "index.html"), "utf8");
+const readme = readFileSync(join(root, "README.md"), "utf8");
+const license = readFileSync(join(root, "LICENSE"), "utf8");
+const logo = readFileSync(join(root, "assets/logo.svg"), "utf8");
+check("MIT license", license.includes("MIT License") && license.includes("Permission is hereby granted"));
+check("logo is svg", logo.trim().startsWith("<svg"));
+check("readme has quick start + limits + roadmap", /Quick start/.test(readme) && /Honest limits/.test(readme) && /Roadmap/.test(readme));
+check("self-contained: no external script/style", !/<script[^>]+src=/.test(html) && !/<link[^>]+rel="stylesheet"/.test(html));
+check("localStorage persistence", html.includes("localStorage"));
+check("import/export JSON", html.includes("exportJSON") && html.includes("importJSON"));
+check("search + filter UI", html.includes('id="search"') && html.includes('id="filter"') || html.includes("eventFilter") || html.includes("roleFilter"));
+check("stats + empty states", html.includes("stats") && html.includes("empty"));
+check("responsive + accessibility", html.includes("@media") && html.includes("aria-label"));
+for (const k of ["addShape", "duplicate", "removeSel", "exportJSON", "importJSON", "exportSVG", "exportPNG", "undo", "redo", "localStorage", "shapeSVG"]) check("key function/feature: " + k, html.includes(k));
+
+/* ---- Pro upgrade checks ---- */
+import { readFileSync as _rf } from "node:fs";
+const pngSize=f=>{const b=_rf(join(root,f));return b.subarray(1,4).toString()==="PNG"?[b.readUInt32BE(16),b.readUInt32BE(20)]:null};
+check("hero.png 1600x900", JSON.stringify(pngSize("assets/hero.png"))==="[1600,900]");
+check("logo.png 512x512", JSON.stringify(pngSize("assets/logo.png"))==="[512,512]");
+check("social-preview.png 1280x640", JSON.stringify(pngSize("assets/social-preview.png"))==="[1280,640]");
+check("README shows hero + logo", readme.includes("assets/hero.png") && readme.includes("assets/logo.png"));
+check("CSP + og:image", html.includes("Content-Security-Policy") && html.includes("og:image"));
+check("no external resources", !/(src|href)="https?:\/\//.test(html));
+const allText=html+readme+license+logo;
+check("no secrets", !new RegExp(["sk-"+"[A-Za-z0-9]{20,}","ghp_"+"[A-Za-z0-9]{20,}","AKIA"+"[0-9A-Z]{16}","PRIV"+"ATE KEY"].join("|"),"i").test(allText));
+check("no personal data", !new RegExp(["Osc"+"ar","M1000"+"coder","osc"+"ar"+"fauv"+"arque"].join("|"),"i").test(allText));
+check("hardened import", html.includes("2_000_000") && html.includes("__proto__"));
+
+for(const k of ["loadPage","refreshPro","contrast","tokensCSS","saveComp","presentBtn","data-resize","multi-select","version"]) check("pro: "+k, html.includes(k));
+{const m=html.match(/function lum[\s\S]*?function palette/);check("contrast fn extractable",!!m);
+ if(m){const contrast=new Function(m[0].replace(/function palette$/,"")+"return contrast;")();
+  check("contrast black/white = 21", Math.abs(contrast("#000000","#ffffff")-21)<0.1);
+  check("contrast same colour = 1", Math.abs(contrast("#7c5cff","#7c5cff")-1)<0.01);}}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

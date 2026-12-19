@@ -1,0 +1,257 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CanvasForge Studio — local-first vector design</title><meta name="description" content="Free local-first vector design studio in one file.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data: blob:; frame-src 'self' about: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta property="og:image" content="assets/social-preview.png"><link rel="icon" href="assets/logo.svg"><style>
+:root{--bg:#0e1220;--panel:#171d31;--panel2:#1f2742;--ink:#eef1ff;--mut:#9aa6c7;--acc:#7c5cff;--acc2:#22d3ee;--line:#2b3557;--ok:#34d399;--bad:#fb7185}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}button{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;cursor:pointer}button:hover,button:focus-visible{border-color:var(--acc2);outline:2px solid #22d3ee55}button.primary{background:linear-gradient(135deg,var(--acc),#4f46e5);border:0;color:#fff}input,select,textarea{background:#0b0f1c;border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:#121830;position:sticky;top:0;z-index:5}header h1{font-size:19px;margin:0}header .sp{flex:1}.logo{width:34px;height:34px}
+main{display:grid;grid-template-columns:250px 1fr 280px;gap:12px;padding:12px;max-width:1600px;margin:auto}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:4px 0 10px}
+.row{display:flex;gap:7px;flex-wrap:wrap}.row>*{flex:1}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}label{font-size:12px;color:var(--mut);display:block;margin:8px 0 3px}
+#stageWrap{overflow:auto;background:radial-gradient(circle at 30% 20%,#1b2450,#0b0f1c 70%);border-radius:14px;border:1px solid var(--line);min-height:560px;display:grid;place-items:center;padding:24px}
+#stage{background:#fff;border-radius:6px;box-shadow:0 24px 60px #0009;touch-action:none}#stage .sel{outline:none;stroke:var(--acc2);stroke-width:2;stroke-dasharray:6 4}
+.layer{display:flex;gap:7px;align-items:center;width:100%;text-align:left;margin:4px 0}.layer[aria-selected=true]{border-color:var(--acc2);background:#24305c}.layer span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mut{color:var(--mut);font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}.stat b{font-size:20px;display:block}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--mut)}kbd{background:#0b0f1c;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111a33;border:1px solid var(--acc2);padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s}.toast.show{opacity:1}
+@media(max-width:1000px){main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}#stageWrap{min-height:380px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><img class="logo" src="assets/logo.svg" alt=""><div><h1>CanvasForge Studio</h1><div class="mut">Local-first vector design · free · no account</div></div><div class="sp"></div>
+<button id="undoBtn" title="Ctrl+Z">↩ Undo</button><button id="redoBtn" title="Ctrl+Shift+Z">↪ Redo</button>
+<button id="exportJson">Export JSON</button><label style="margin:0"><span class="mut">Import</span><input id="importJson" type="file" accept="application/json" aria-label="Import JSON project"></label>
+<button id="exportSvg">Export SVG</button><button id="exportPng" class="primary">Export PNG</button></header>
+<main>
+<section aria-label="Layers and tools"><div class="stats" id="stats"></div><div class="card"><h2>Add shape</h2><div class="grid2">
+<button data-add="rect">▭ Rectangle</button><button data-add="circle">● Ellipse</button><button data-add="text">T Text</button><button data-add="line">╱ Line</button><button data-add="star">★ Star</button><button data-add="frame">▣ Frame</button></div>
+<h2 style="margin-top:16px">Templates</h2><div class="row"><button data-tpl="poster">Poster</button><button data-tpl="card">Social card</button><button data-tpl="blank">Blank</button></div>
+<h2 style="margin-top:16px">Layers</h2><input id="search" type="search" placeholder="Search layers…  ( / )" aria-label="Search layers">
+<label>Filter by type</label><select id="filter"><option value="">All types</option><option>rect</option><option>circle</option><option>text</option><option>line</option><option>star</option><option>frame</option></select>
+<div id="layers" role="listbox" aria-label="Layers" style="margin-top:8px"></div></div></section>
+<section aria-label="Canvas"><div class="row" style="margin-bottom:8px;align-items:center"><button id="zoomOut">−</button><span id="zoomLabel" style="text-align:center">100%</span><button id="zoomIn">+</button>
+<label style="flex:2;margin:0"><input type="checkbox" id="grid" style="width:auto"> Grid</label><label style="flex:2;margin:0">Background <input type="color" id="bg" value="#ffffff"></label></div>
+<div id="stageWrap"><svg id="stage" width="800" height="560" viewBox="0 0 800 560" role="img" aria-label="Design canvas"></svg></div>
+<p class="mut">Drag shapes to move · Arrow keys nudge (Shift = 10px) · <kbd>Ctrl/⌘ D</kbd> duplicate · <kbd>Del</kbd> delete · <kbd>Ctrl/⌘ Z</kbd> undo · <kbd>/</kbd> search · <kbd>R/C/T</kbd> add shape</p></section>
+<aside class="card" aria-label="Inspector"><h2>Inspector</h2><div id="inspector"></div>
+<h2 style="margin-top:18px">Align selected</h2><div class="grid2"><button data-align="left">⇤ Left</button><button data-align="center">⇔ Center</button><button data-align="right">⇥ Right</button><button data-align="top">⤒ Top</button><button data-align="middle">⇕ Middle</button><button data-align="bottom">⤓ Bottom</button></div>
+<h2 style="margin-top:18px">Comments (local)</h2><div id="comments"></div><label>New comment</label><textarea id="commentText" rows="2" placeholder="Note for your future self…"></textarea><button id="addComment" class="primary" style="width:100%;margin-top:7px">Add comment</button>
+<p class="mut">Collaboration note: comments and presence are local to this browser. Share the exported JSON/SVG to collaborate — there is no server sync (see docs/PARITY_AND_LIMITS.md).</p></aside>
+</main><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const KEY="canvasforge.v1";let uid=()=>Math.random().toString(36).slice(2,9);
+const defaults=()=>({name:"Untitled design",bg:"#ffffff",zoom:1,grid:false,selected:null,comments:[],shapes:[
+{id:uid(),type:"frame",name:"Hero frame",x:60,y:50,w:680,h:460,fill:"#eef2ff",opacity:1,rot:0,text:""},
+{id:uid(),type:"circle",name:"Sun disc",x:520,y:90,w:170,h:170,fill:"#f59e0b",opacity:.95,rot:0,text:""},
+{id:uid(),type:"text",name:"Headline",x:110,y:170,w:430,h:70,fill:"#111827",opacity:1,rot:0,text:"Design anything, locally."},
+{id:uid(),type:"text",name:"Subhead",x:112,y:250,w:400,h:40,fill:"#475569",opacity:1,rot:0,text:"Drag me. Restyle me. Export me."},
+{id:uid(),type:"rect",name:"CTA button",x:112,y:330,w:190,h:52,fill:"#7c5cff",opacity:1,rot:0,text:""},
+{id:uid(),type:"text",name:"CTA label",x:145,y:363,w:150,h:30,fill:"#ffffff",opacity:1,rot:0,text:"Get started"}]});
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||defaults()}catch{state=defaults()}
+let undoStack=[],redoStack=[];
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function snapshot(){undoStack.push(JSON.stringify(state));if(undoStack.length>60)undoStack.shift();redoStack=[]}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function shapeSVG(s,sel){const common=`data-id="${s.id}" opacity="${s.opacity}" transform="rotate(${s.rot} ${s.x+s.w/2} ${s.y+s.h/2})" style="cursor:move" tabindex="0" role="button" aria-label="${esc(s.name)}"`;
+ let el="";if(s.type==="circle")el=`<ellipse ${common} cx="${s.x+s.w/2}" cy="${s.y+s.h/2}" rx="${s.w/2}" ry="${s.h/2}" fill="${s.fill}"/>`;
+ else if(s.type==="line")el=`<line ${common} x1="${s.x}" y1="${s.y+s.h}" x2="${s.x+s.w}" y2="${s.y}" stroke="${s.fill}" stroke-width="6" stroke-linecap="round"/>`;
+ else if(s.type==="text")el=`<text ${common} x="${s.x}" y="${s.y+s.h*0.75}" font-size="${Math.max(14,s.h*0.62)}" font-weight="700" font-family="system-ui" fill="${s.fill}">${esc(s.text||"Text")}</text>`;
+ else if(s.type==="star"){let p="";for(let i=0;i<10;i++){const r=i%2?s.w/4:s.w/2,a=Math.PI*i/5-Math.PI/2;p+=`${s.x+s.w/2+r*Math.cos(a)},${s.y+s.h/2+r*Math.sin(a)} `}el=`<polygon ${common} points="${p}" fill="${s.fill}"/>`}
+ else el=`<rect ${common} x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${s.type==="frame"?18:12}" fill="${s.fill}" ${s.type==="frame"?'stroke="#c7d2fe" stroke-width="2"':""}/>`;
+ return el+(sel?`<rect class="sel" x="${s.x-4}" y="${s.y-4}" width="${s.w+8}" height="${s.h+8}" fill="none" pointer-events="none"/>`:"")}
+function render(){save();const st=$("#stage");st.setAttribute("width",800*state.zoom);st.setAttribute("height",560*state.zoom);$("#zoomLabel").textContent=Math.round(state.zoom*100)+"%";$("#bg").value=state.bg;$("#grid").checked=state.grid;
+ let grid="";if(state.grid){grid='<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#94a3b8" stroke-opacity=".35"/></pattern></defs><rect width="800" height="560" fill="url(#g)"/>'}
+ st.innerHTML=`<rect width="800" height="560" fill="${state.bg}"/>`+grid+state.shapes.map(s=>shapeSVG(s,s.id===state.selected)).join("");
+ const q=$("#search").value.toLowerCase(),f=$("#filter").value;const list=[...state.shapes].reverse().filter(s=>(!f||s.type===f)&&s.name.toLowerCase().includes(q));
+ $("#layers").innerHTML=list.length?list.map(s=>`<button class="layer" role="option" aria-selected="${s.id===state.selected}" data-layer="${s.id}"><span>${esc(s.name)}</span><small class="mut">${s.type}</small></button>`).join(""):`<div class="empty">No layers match.<br><button onclick="document.querySelector('#search').value='';document.querySelector('#filter').value='';render()">Clear search</button></div>`;
+ const types=new Set(state.shapes.map(s=>s.type)).size;
+ $("#stats").innerHTML=[[state.shapes.length,"Shapes"],[types,"Types"],[state.comments.length,"Comments"],[Math.round(state.zoom*100)+"%","Zoom"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span class="mut">${l}</span></div>`).join("");
+ renderInspector();renderComments();bindStage()}
+function sel(){return state.shapes.find(s=>s.id===state.selected)}
+function renderInspector(){const s=sel(),box=$("#inspector");if(!s){box.innerHTML=`<div class="empty">Nothing selected.<br>Click a shape or a layer.</div>`;return}
+ box.innerHTML=`<label>Name</label><input id="i-name" value="${esc(s.name)}">${s.type==="text"?`<label>Text</label><textarea id="i-text" rows="2">${esc(s.text)}</textarea>`:""}
+ <div class="grid2"><div><label>X</label><input id="i-x" type="number" value="${Math.round(s.x)}"></div><div><label>Y</label><input id="i-y" type="number" value="${Math.round(s.y)}"></div>
+ <div><label>Width</label><input id="i-w" type="number" min="4" value="${Math.round(s.w)}"></div><div><label>Height</label><input id="i-h" type="number" min="4" value="${Math.round(s.h)}"></div>
+ <div><label>Fill</label><input id="i-fill" type="color" value="${s.fill}"></div><div><label>Rotation°</label><input id="i-rot" type="number" value="${s.rot}"></div></div>
+ <label>Opacity <span id="opv">${s.opacity}</span></label><input id="i-opacity" type="range" min="0.05" max="1" step="0.05" value="${s.opacity}">
+ <div class="grid2" style="margin-top:10px"><button id="dup">Duplicate</button><button id="del">Delete</button><button id="front">Bring front</button><button id="back">Send back</button></div>`;
+ const bind=(id,fn)=>{const e=$(id);if(e)e.addEventListener("input",()=>{const pos=e.selectionStart;fn(e.value);render();const n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch{}}})};
+ bind("#i-name",v=>s.name=v);bind("#i-text",v=>s.text=v);bind("#i-fill",v=>s.fill=v);
+ ["x","y","w","h","rot"].forEach(k=>bind("#i-"+k,v=>{s[k]=Number(v)||0;if(k==="w"||k==="h")s[k]=Math.max(4,s[k])}));bind("#i-opacity",v=>s.opacity=Number(v));
+ $("#dup").onclick=duplicate;$("#del").onclick=removeSel;
+ $("#front").onclick=()=>{snapshot();state.shapes=state.shapes.filter(x=>x!==s).concat(s);render()};
+ $("#back").onclick=()=>{snapshot();state.shapes=[s,...state.shapes.filter(x=>x!==s)];render()}}
+function renderComments(){$("#comments").innerHTML=state.comments.length?state.comments.map((c,i)=>`<div class="card" style="margin:6px 0;padding:8px">${esc(c.text)}<div class="mut">${esc(c.at)} <button data-delc="${i}" aria-label="Delete comment">✕</button></div></div>`).join(""):`<div class="empty">No comments yet.</div>`;
+ $$("[data-delc]").forEach(b=>b.onclick=()=>{state.comments.splice(+b.dataset.delc,1);render()})}
+function addShape(type){snapshot();const base={id:uid(),type,name:type[0].toUpperCase()+type.slice(1)+" "+(state.shapes.length+1),x:300,y:220,w:type==="text"?260:160,h:type==="text"?48:120,fill:["#7c5cff","#22d3ee","#f59e0b","#34d399"][state.shapes.length%4],opacity:1,rot:0,text:type==="text"?"New text":""};
+ if(type==="line")base.h=80;state.shapes.push(base);state.selected=base.id;render();toast("Added "+base.name)}
+function duplicate(){const s=sel();if(!s)return;snapshot();const c={...s,id:uid(),name:s.name+" copy",x:s.x+24,y:s.y+24};state.shapes.push(c);state.selected=c.id;render()}
+function removeSel(){const s=sel();if(!s)return;snapshot();state.shapes=state.shapes.filter(x=>x!==s);state.selected=null;render();toast("Deleted "+s.name)}
+function bindStage(){$$("#stage [data-id]").forEach(el=>{el.addEventListener("pointerdown",e=>{const s=state.shapes.find(x=>x.id===el.dataset.id);state.selected=s.id;snapshot();
+ const pt=svgPoint(e),ox=pt.x-s.x,oy=pt.y-s.y;const move=ev=>{const p=svgPoint(ev);s.x=Math.round(p.x-ox);s.y=Math.round(p.y-oy);render()};const up=()=>{removeEventListener("pointermove",move);removeEventListener("pointerup",up)};
+ addEventListener("pointermove",move);addEventListener("pointerup",up);render()});
+ el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){state.selected=el.dataset.id;render()}})});
+ $$("[data-layer]").forEach(b=>b.onclick=()=>{state.selected=b.dataset.layer;render()})}
+function svgPoint(e){const r=$("#stage").getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*800,y:(e.clientY-r.top)/r.height*560}}
+function download(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function exportJSON(){download("canvasforge-project.json",new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));toast("Project exported")}
+function importJSON(file){file.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.shapes))throw new Error("bad file");snapshot();state={...defaults(),...d};render();toast("Project imported")}).catch(()=>toast("Import failed: invalid JSON"))}
+function standaloneSVG(){return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560"><rect width="800" height="560" fill="${state.bg}"/>${state.shapes.map(s=>shapeSVG(s,false)).join("")}</svg>`}
+function exportSVG(){download("canvasforge-design.svg",new Blob([standaloneSVG()],{type:"image/svg+xml"}))}
+function exportPNG(){const img=new Image();img.onload=()=>{const c=document.createElement("canvas");c.width=1600;c.height=1120;c.getContext("2d").drawImage(img,0,0,1600,1120);c.toBlob(b=>download("canvasforge-design.png",b))};img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(standaloneSVG())}
+function undo(){if(!undoStack.length)return toast("Nothing to undo");redoStack.push(JSON.stringify(state));state=JSON.parse(undoStack.pop());render()}
+function redo(){if(!redoStack.length)return toast("Nothing to redo");undoStack.push(JSON.stringify(state));state=JSON.parse(redoStack.pop());render()}
+$$("[data-add]").forEach(b=>b.onclick=()=>addShape(b.dataset.add));
+$$("[data-tpl]").forEach(b=>b.onclick=()=>{snapshot();if(b.dataset.tpl==="blank"){state.shapes=[];state.selected=null}
+ else if(b.dataset.tpl==="card"){state=defaults();state.shapes.push({id:uid(),type:"star",name:"Accent star",x:650,y:60,w:80,h:80,fill:"#7c5cff",opacity:1,rot:12,text:""})}
+ else{state=defaults();state.bg="#111827";state.shapes.forEach(s=>{if(s.type==="frame")s.fill="#1e293b";if(s.name==="Headline")s.fill="#ffffff"})}
+ render();toast("Template applied")});
+$$("[data-align]").forEach(b=>b.onclick=()=>{const s=sel();if(!s)return toast("Select a shape first");snapshot();const a=b.dataset.align;
+ if(a==="left")s.x=0;if(a==="center")s.x=(800-s.w)/2;if(a==="right")s.x=800-s.w;if(a==="top")s.y=0;if(a==="middle")s.y=(560-s.h)/2;if(a==="bottom")s.y=560-s.h;render()});
+$("#search").addEventListener("input",render);$("#filter").addEventListener("change",render);
+$("#zoomIn").onclick=()=>{state.zoom=Math.min(2.5,+(state.zoom+0.1).toFixed(2));render()};$("#zoomOut").onclick=()=>{state.zoom=Math.max(0.3,+(state.zoom-0.1).toFixed(2));render()};
+$("#grid").onchange=e=>{state.grid=e.target.checked;render()};$("#bg").oninput=e=>{state.bg=e.target.value;render()};
+$("#exportJson").onclick=exportJSON;$("#exportSvg").onclick=exportSVG;$("#exportPng").onclick=exportPNG;
+$("#importJson").onchange=e=>e.target.files[0]&&importJSON(e.target.files[0]);
+$("#undoBtn").onclick=undo;$("#redoBtn").onclick=redo;
+$("#addComment").onclick=()=>{const v=$("#commentText").value.trim();if(!v)return;state.comments.unshift({text:v,at:new Date().toLocaleString()});$("#commentText").value="";render()};
+document.addEventListener("keydown",e=>{const tag=document.activeElement.tagName;if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo()}
+ else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="d"){e.preventDefault();duplicate()}
+ else if(e.key==="Delete"||e.key==="Backspace")removeSel();
+ else if(e.key==="/"){e.preventDefault();$("#search").focus()}
+ else if(e.key.startsWith("Arrow")&&sel()){e.preventDefault();const s=sel(),d=e.shiftKey?10:1;if(e.key==="ArrowLeft")s.x-=d;if(e.key==="ArrowRight")s.x+=d;if(e.key==="ArrowUp")s.y-=d;if(e.key==="ArrowDown")s.y+=d;render()}
+ else if(e.key.toLowerCase()==="r")addShape("rect");else if(e.key.toLowerCase()==="c")addShape("circle");else if(e.key.toLowerCase()==="t")addShape("text")});
+render();
+</script><script>
+/* ===== CanvasForge Pro upgrade: pages, components, tokens, a11y, versions ===== */
+(function(){
+"use strict";
+state.pages=Array.isArray(state.pages)&&state.pages.length?state.pages:[{id:uid(),name:"Page 1",bg:state.bg,shapes:JSON.parse(JSON.stringify(state.shapes)),comments:state.comments||[]}];
+state.pageId=state.pages.some(p=>p.id===state.pageId)?state.pageId:state.pages[0].id;
+state.components=Array.isArray(state.components)?state.components:[];
+state.versions=Array.isArray(state.versions)?state.versions:[];
+state.snap=!!state.snap;
+const multi=new Set();
+const origShapeSVG=shapeSVG;
+shapeSVG=function(s,sel){
+  if(s.hidden)return "";
+  let out=origShapeSVG(s,sel);
+  if(s.locked)out=out.replace('style="cursor:move"','style="cursor:not-allowed;pointer-events:none"');
+  if(sel&&!s.locked)out+=`<circle data-resize="${s.id}" cx="${s.x+s.w}" cy="${s.y+s.h}" r="9" fill="#fff" stroke="#22d3ee" stroke-width="3" style="cursor:nwse-resize" aria-label="Resize handle"><title>Drag to resize</title></circle>`;
+  if(multi.has(s.id)&&!sel)out+=`<rect x="${s.x-7}" y="${s.y-7}" width="${s.w+14}" height="${s.h+14}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 5" pointer-events="none"/>`;
+  return out;
+};
+/* hardened import: size cap, schema check, prototype-pollution strip */
+const origImport=importJSON;
+importJSON=function(file){
+  if(file.size>2_000_000)return toast("Import refused: file over 2 MB");
+  file.text().then(t=>{
+    const d=JSON.parse(t,(k,v)=>["__proto__","constructor","prototype"].includes(k)?undefined:v);
+    if(!d||!Array.isArray(d.shapes)||d.shapes.some(s=>!s||typeof s.type!=="string"))throw new Error("bad schema");
+    snapshot();state={...defaults(),...d};
+    state.pages=Array.isArray(state.pages)&&state.pages.length?state.pages:[{id:uid(),name:"Page 1",bg:state.bg,shapes:state.shapes,comments:state.comments||[]}];
+    state.pageId=state.pages[0].id;state.components=state.components||[];state.versions=state.versions||[];
+    render();refreshPro();toast("Project imported safely");
+  }).catch(()=>toast("Import failed: invalid or unsafe JSON"));
+};
+function syncPage(){const p=state.pages.find(p=>p.id===state.pageId);if(p){p.bg=state.bg;p.shapes=JSON.parse(JSON.stringify(state.shapes));p.comments=state.comments}}
+function loadPage(id){syncPage();const p=state.pages.find(p=>p.id===id);if(!p)return;state.pageId=id;state.bg=p.bg;state.shapes=JSON.parse(JSON.stringify(p.shapes));state.comments=p.comments||[];state.selected=null;multi.clear();render();refreshPro();toast("Page: "+p.name)}
+function lum(hex){const m=/^#?([0-9a-f]{6})$/i.exec(hex||"");if(!m)return 1;const c=[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function contrast(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function palette(){return [...new Set(state.shapes.map(s=>s.fill).concat(["#7c5cff","#22d3ee","#f59e0b","#34d399","#fb7185","#111827","#ffffff"]))]}
+function tokensCSS(){return ":root{\n"+palette().map((c,i)=>`  --color-${i+1}: ${c};`).join("\n")+`\n  --canvas-bg: ${state.bg};\n  --radius-card: 12px;\n  --space-unit: 8px;\n}\n`}
+function dl(name,text,type){download(name,new Blob([text],{type:type||"text/plain"}))}
+const aside=document.querySelector("aside");
+const panel=document.createElement("div");panel.id="proPanel";
+panel.innerHTML=`
+<h2 style="margin-top:18px">Pages</h2><div id="pageBar" class="row"></div>
+<div class="grid2" style="margin-top:7px"><button id="addPage">+ Page</button><button id="dupPage">Duplicate page</button><button id="renPage">Rename page</button><button id="delPage">Delete page</button></div>
+<h2 style="margin-top:18px">Pro tools</h2>
+<div class="grid2">
+<button id="lockSel">🔒 Lock / unlock</button><button id="hideSel">👁 Hide / show</button>
+<button id="snapBtn">🧲 Snap 8px: off</button><button id="distBtn">↔ Distribute</button>
+<button id="stackBtn">⇕ Auto-stack</button><button id="groupBtn">Group multi-select</button>
+<button id="presentBtn" class="primary">▶ Present</button><button id="htmlBtn">Export HTML</button>
+</div>
+<p class="mut">Shift-click layers for multi-select (align/distribute/group). Drag the corner handle to resize. Hidden layers are excluded from exports.</p>
+<h2 style="margin-top:16px">Palette &amp; design tokens</h2><div id="palette" class="row"></div>
+<div class="grid2" style="margin-top:7px"><button id="tokCss">Download tokens.css</button><button id="tokJson">Download tokens.json</button><button id="copyCss">Copy CSS variables</button><button id="copySvg">Copy SVG code</button></div>
+<h2 style="margin-top:16px">Components</h2>
+<div class="grid2"><button id="saveComp">Save selected as component</button><button id="auditBtn">♿ Contrast audit</button></div>
+<div id="compList" style="margin-top:7px"></div><div id="auditOut" style="margin-top:7px"></div>
+<h2 style="margin-top:16px">Version history</h2>
+<button id="saveVer" class="primary" style="width:100%">Save named version</button>
+<div id="verList" style="margin-top:7px"></div>`;
+aside.appendChild(panel);
+function refreshPro(){
+  $("#pageBar").innerHTML=state.pages.map(p=>`<button data-page="${p.id}" aria-pressed="${p.id===state.pageId}" style="${p.id===state.pageId?"border-color:#22d3ee":""}">${esc(p.name)}</button>`).join("");
+  $$("[data-page]").forEach(b=>b.onclick=()=>loadPage(b.dataset.page));
+  $("#snapBtn").textContent="🧲 Snap 8px: "+(state.snap?"on":"off");
+  $("#palette").innerHTML=palette().map(c=>`<button data-swatch="${c}" title="${c}" aria-label="Apply colour ${c}" style="background:${c};min-height:34px;border-radius:9px"></button>`).join("");
+  $$("[data-swatch]").forEach(b=>b.onclick=()=>{const s=sel();if(!s)return toast("Select a shape first");snapshot();s.fill=b.dataset.swatch;render();refreshPro()});
+  $("#compList").innerHTML=state.components.length?state.components.map(c=>`<div class="row" style="margin:4px 0"><button data-comp="${c.id}">Insert: ${esc(c.name)}</button><button data-delcomp="${c.id}" aria-label="Delete component">✕</button></div>`).join(""):`<div class="empty">No components yet. Select a shape and save it.</div>`;
+  $$("[data-comp]").forEach(b=>b.onclick=()=>{const c=state.components.find(x=>x.id===b.dataset.comp);snapshot();const n={...JSON.parse(JSON.stringify(c.shape)),id:uid(),name:c.name+" instance",x:c.shape.x+32,y:c.shape.y+32,hidden:false,locked:false};state.shapes.push(n);state.selected=n.id;render();refreshPro();toast("Component inserted")});
+  $$("[data-delcomp]").forEach(b=>b.onclick=()=>{state.components=state.components.filter(x=>x.id!==b.dataset.delcomp);save();refreshPro()});
+  $("#verList").innerHTML=state.versions.length?state.versions.map((v,i)=>`<div class="row" style="margin:4px 0"><button data-ver="${i}">Restore ${esc(v.name)}</button><button data-delver="${i}" aria-label="Delete version">✕</button></div><div class="mut">${esc(v.at)} · ${v.data.shapes.length} shapes</div>`).join(""):`<div class="empty">No saved versions yet.</div>`;
+  $$("[data-ver]").forEach(b=>b.onclick=()=>{const v=state.versions[+b.dataset.ver];if(!confirm("Restore version "+v.name+"?"))return;snapshot();state.shapes=JSON.parse(JSON.stringify(v.data.shapes));state.bg=v.data.bg;state.comments=v.data.comments||[];state.selected=null;render();refreshPro();toast("Version restored")});
+  $$("[data-delver]").forEach(b=>b.onclick=()=>{state.versions.splice(+b.dataset.delver,1);save();refreshPro()});
+}
+$("#addPage").onclick=()=>{syncPage();const p={id:uid(),name:"Page "+(state.pages.length+1),bg:"#ffffff",shapes:[],comments:[]};state.pages.push(p);loadPage(p.id)};
+$("#dupPage").onclick=()=>{syncPage();const cur=state.pages.find(p=>p.id===state.pageId);const p=JSON.parse(JSON.stringify(cur));p.id=uid();p.name=cur.name+" copy";p.shapes.forEach(s=>s.id=uid());state.pages.push(p);loadPage(p.id)};
+$("#renPage").onclick=()=>{const p=state.pages.find(p=>p.id===state.pageId);const n=prompt("Page name",p.name);if(n){p.name=n.slice(0,60);save();refreshPro()}};
+$("#delPage").onclick=()=>{if(state.pages.length<2)return toast("Keep at least one page");if(!confirm("Delete this page?"))return;state.pages=state.pages.filter(p=>p.id!==state.pageId);const p=state.pages[0];state.pageId=p.id;state.bg=p.bg;state.shapes=JSON.parse(JSON.stringify(p.shapes));state.comments=p.comments||[];render();refreshPro()};
+$("#lockSel").onclick=()=>{const s=sel();if(!s)return toast("Select a shape first");s.locked=!s.locked;render();refreshPro();toast(s.locked?"Locked":"Unlocked")};
+$("#hideSel").onclick=()=>{const s=sel();if(!s)return toast("Select a shape first");s.hidden=!s.hidden;render();refreshPro();toast(s.hidden?"Hidden (excluded from export)":"Visible")};
+$("#snapBtn").onclick=()=>{state.snap=!state.snap;if(state.snap){snapshot();state.shapes.forEach(s=>{s.x=Math.round(s.x/8)*8;s.y=Math.round(s.y/8)*8})}render();refreshPro()};
+$("#distBtn").onclick=()=>{const list=(multi.size>=3?state.shapes.filter(s=>multi.has(s.id)):state.shapes.filter(s=>!s.hidden)).slice().sort((a,b)=>a.x-b.x);
+  if(list.length<3)return toast("Need 3+ shapes (shift-click layers)");snapshot();const first=list[0].x,last=list[list.length-1].x;
+  list.forEach((s,i)=>s.x=Math.round(first+(last-first)*i/(list.length-1)));render();refreshPro();toast("Distributed evenly")};
+$("#stackBtn").onclick=()=>{const list=(multi.size?state.shapes.filter(s=>multi.has(s.id)):state.shapes.filter(s=>!s.hidden));
+  if(!list.length)return toast("Nothing to stack");snapshot();let y=40;list.forEach(s=>{s.x=80;s.y=y;y+=s.h+24});render();refreshPro();toast("Auto-stacked with 24px gap")};
+$("#groupBtn").onclick=()=>{if(multi.size<2)return toast("Shift-click 2+ layers first");const g="group-"+uid();state.shapes.forEach(s=>{if(multi.has(s.id))s.groupId=g});save();toast(multi.size+" shapes grouped — dragging one moves the group")};
+$("#saveComp").onclick=()=>{const s=sel();if(!s)return toast("Select a shape first");state.components.push({id:uid(),name:s.name,shape:JSON.parse(JSON.stringify(s))});save();refreshPro();toast("Component saved")};
+$("#auditBtn").onclick=()=>{const texts=state.shapes.filter(s=>s.type==="text"&&!s.hidden);
+  $("#auditOut").innerHTML=texts.length?texts.map(s=>{const r=contrast(s.fill,state.bg);return `<div class="card" style="padding:8px;margin:5px 0">${r>=4.5?"✅":"⚠️"} <b>${esc(s.name)}</b> ${r.toFixed(2)}:1 ${r>=4.5?"passes WCAG AA":"fails WCAG AA (needs 4.5:1)"}</div>`}).join("")
+  :`<div class="empty">No text layers to audit.</div>`;toast("Contrast audit done")};
+$("#tokCss").onclick=()=>dl("design-tokens.css",tokensCSS(),"text/css");
+$("#tokJson").onclick=()=>dl("design-tokens.json",JSON.stringify({colors:palette(),canvasBg:state.bg,radiusCard:"12px",spaceUnit:"8px"},null,2),"application/json");
+$("#copyCss").onclick=()=>{navigator.clipboard?.writeText(tokensCSS());toast("CSS variables copied")};
+$("#copySvg").onclick=()=>{navigator.clipboard?.writeText(standaloneSVG());toast("SVG code copied")};
+$("#htmlBtn").onclick=()=>{syncPage();const pages=state.pages.map(p=>`<section><h2>${esc(p.name)}</h2><svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560"><rect width="800" height="560" fill="${p.bg}"/>${p.shapes.filter(s=>!s.hidden).map(s=>origShapeSVG(s,false)).join("")}</svg></section>`).join("");
+  dl("canvasforge-presentation.html",`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(state.name||"Design")}</title><style>body{font-family:system-ui;background:#0e1220;color:#eef1ff;margin:32px}section{margin-bottom:40px}svg{max-width:100%;height:auto;border-radius:12px}</style></head><body><h1>${esc(state.name||"Design")}</h1>${pages}</body></html>`,"text/html");toast("HTML presentation exported")};
+$("#saveVer").onclick=()=>{const n=prompt("Version name","v"+(state.versions.length+1));if(!n)return;
+  state.versions.unshift({name:n.slice(0,60),at:new Date().toLocaleString(),data:{shapes:JSON.parse(JSON.stringify(state.shapes)),bg:state.bg,comments:state.comments}});
+  state.versions=state.versions.slice(0,20);save();refreshPro();toast("Version saved")};
+$("#presentBtn").onclick=()=>{syncPage();let i=state.pages.findIndex(p=>p.id===state.pageId);
+  const ov=document.createElement("div");ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Presentation mode");
+  ov.style.cssText="position:fixed;inset:0;background:#05070fd9;z-index:50;display:grid;place-items:center;padding:24px";
+  const draw=()=>{const p=state.pages[i];ov.innerHTML=`<div style="max-width:960px;width:100%"><div class="row" style="margin-bottom:10px"><button id="pvPrev">← Prev</button><span style="text-align:center;align-self:center">${esc(p.name)} · ${i+1}/${state.pages.length}</span><button id="pvNext">Next →</button><button id="pvClose">✕ Close (Esc)</button></div><svg width="800" height="560" viewBox="0 0 800 560" style="width:100%;height:auto;background:${p.bg};border-radius:14px"><rect width="800" height="560" fill="${p.bg}"/>${p.shapes.filter(s=>!s.hidden).map(s=>origShapeSVG(s,false)).join("")}</svg></div>`;
+    ov.querySelector("#pvClose").onclick=close;ov.querySelector("#pvPrev").onclick=()=>{i=(i-1+state.pages.length)%state.pages.length;draw()};
+    ov.querySelector("#pvNext").onclick=()=>{i=(i+1)%state.pages.length;draw()}};
+  const close=()=>{ov.remove();document.removeEventListener("keydown",key)};
+  const key=e=>{if(e.key==="Escape")close();if(e.key==="ArrowRight"){i=(i+1)%state.pages.length;draw()}if(e.key==="ArrowLeft"){i=(i-1+state.pages.length)%state.pages.length;draw()}};
+  document.addEventListener("keydown",key);document.body.appendChild(ov);draw();ov.querySelector("#pvClose").focus()};
+/* multi-select via shift-click on layers + group drag + resize handle + snap on drop */
+document.addEventListener("click",e=>{const b=e.target.closest("[data-layer]");
+  if(b&&e.shiftKey){multi.has(b.dataset.layer)?multi.delete(b.dataset.layer):multi.add(b.dataset.layer);render();refreshPro();toast(multi.size+" in multi-select")}
+  else if(b){multi.clear();setTimeout(refreshPro,0)}});
+let dragCtx=null;
+$("#stage").addEventListener("pointerdown",e=>{
+  const h=e.target.closest("[data-resize]");
+  if(h){e.preventDefault();e.stopPropagation();const s=state.shapes.find(x=>x.id===h.dataset.resize);snapshot();
+    dragCtx={mode:"resize",s,start:svgPoint(e),w:s.w,h:s.h};return}
+  const el=e.target.closest("[data-id]");if(!el)return;
+  const s=state.shapes.find(x=>x.id===el.dataset.id);
+  if(s&&s.groupId){dragCtx={mode:"group",start:svgPoint(e),members:state.shapes.filter(x=>x.groupId===s.groupId).map(x=>({s:x,x:x.x,y:x.y}))}}
+},true);
+addEventListener("pointermove",e=>{if(!dragCtx)return;const p=svgPoint(e);
+  if(dragCtx.mode==="resize"){dragCtx.s.w=Math.max(8,Math.round(dragCtx.w+p.x-dragCtx.start.x));dragCtx.s.h=Math.max(8,Math.round(dragCtx.h+p.y-dragCtx.start.y));render()}
+  else if(dragCtx.mode==="group"){const dx=p.x-dragCtx.start.x,dy=p.y-dragCtx.start.y;dragCtx.members.forEach(m=>{m.s.x=Math.round(m.x+dx);m.s.y=Math.round(m.y+dy)});render()}});
+addEventListener("pointerup",()=>{if(dragCtx){dragCtx=null;refreshPro()}
+  if(state.snap){const s=sel();if(s&&!s.locked){s.x=Math.round(s.x/8)*8;s.y=Math.round(s.y/8)*8;render()}}});
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();syncPage();exportJSON()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="p"){e.preventDefault();$("#presentBtn").click()}});
+render();refreshPro();
+})();
+
+</script></body></html>
