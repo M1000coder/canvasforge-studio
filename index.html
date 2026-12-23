@@ -13,6 +13,14 @@ main{display:grid;grid-template-columns:250px 1fr 280px;gap:12px;padding:12px;ma
 .empty{border:1px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--mut)}kbd{background:#0b0f1c;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111a33;border:1px solid var(--acc2);padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s}.toast.show{opacity:1}
 @media(max-width:1000px){main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}#stageWrap{min-height:380px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><style id="v3css">
+main{grid-template-columns:240px minmax(0,1fr) 275px}main>section,main>aside{min-width:0}
+#stage{max-width:100%;height:auto;display:block}.stats{grid-template-columns:repeat(2,1fr)}#zoomOut,#zoomIn{flex:0 0 46px}#zoomLabel{flex:0 0 54px;align-self:center}#stageWrap{padding:14px;min-height:0}
+button{min-height:38px}input,select,textarea{min-height:38px}
+header label input[type=file]{max-width:230px}
+@media(max-width:1150px){main{grid-template-columns:210px minmax(0,1fr) 240px}}
+@media(max-width:920px){main{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,1fr)}#stageWrap{padding:8px}header{padding:10px}.grid2{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.grid2{grid-template-columns:1fr 1fr}button{padding:8px 8px}}
 </style></head><body>
 <header><img class="logo" src="assets/logo.svg" alt=""><div><h1>CanvasForge Studio</h1><div class="mut">Local-first vector design · free · no account</div></div><div class="sp"></div>
 <button id="undoBtn" title="Ctrl+Z">↩ Undo</button><button id="redoBtn" title="Ctrl+Shift+Z">↪ Redo</button>
@@ -23,7 +31,7 @@ main{display:grid;grid-template-columns:250px 1fr 280px;gap:12px;padding:12px;ma
 <button data-add="rect">▭ Rectangle</button><button data-add="circle">● Ellipse</button><button data-add="text">T Text</button><button data-add="line">╱ Line</button><button data-add="star">★ Star</button><button data-add="frame">▣ Frame</button></div>
 <h2 style="margin-top:16px">Templates</h2><div class="row"><button data-tpl="poster">Poster</button><button data-tpl="card">Social card</button><button data-tpl="blank">Blank</button></div>
 <h2 style="margin-top:16px">Layers</h2><input id="search" type="search" placeholder="Search layers…  ( / )" aria-label="Search layers">
-<label>Filter by type</label><select id="filter"><option value="">All types</option><option>rect</option><option>circle</option><option>text</option><option>line</option><option>star</option><option>frame</option></select>
+<label for="filter">Filter by type</label><select id="filter"><option value="">All types</option><option>rect</option><option>circle</option><option>text</option><option>line</option><option>star</option><option>frame</option><option>path</option><option>image</option></select>
 <div id="layers" role="listbox" aria-label="Layers" style="margin-top:8px"></div></div></section>
 <section aria-label="Canvas"><div class="row" style="margin-bottom:8px;align-items:center"><button id="zoomOut">−</button><span id="zoomLabel" style="text-align:center">100%</span><button id="zoomIn">+</button>
 <label style="flex:2;margin:0"><input type="checkbox" id="grid" style="width:auto"> Grid</label><label style="flex:2;margin:0">Background <input type="color" id="bg" value="#ffffff"></label></div>
@@ -31,7 +39,7 @@ main{display:grid;grid-template-columns:250px 1fr 280px;gap:12px;padding:12px;ma
 <p class="mut">Drag shapes to move · Arrow keys nudge (Shift = 10px) · <kbd>Ctrl/⌘ D</kbd> duplicate · <kbd>Del</kbd> delete · <kbd>Ctrl/⌘ Z</kbd> undo · <kbd>/</kbd> search · <kbd>R/C/T</kbd> add shape</p></section>
 <aside class="card" aria-label="Inspector"><h2>Inspector</h2><div id="inspector"></div>
 <h2 style="margin-top:18px">Align selected</h2><div class="grid2"><button data-align="left">⇤ Left</button><button data-align="center">⇔ Center</button><button data-align="right">⇥ Right</button><button data-align="top">⤒ Top</button><button data-align="middle">⇕ Middle</button><button data-align="bottom">⤓ Bottom</button></div>
-<h2 style="margin-top:18px">Comments (local)</h2><div id="comments"></div><label>New comment</label><textarea id="commentText" rows="2" placeholder="Note for your future self…"></textarea><button id="addComment" class="primary" style="width:100%;margin-top:7px">Add comment</button>
+<h2 style="margin-top:18px">Comments (local)</h2><div id="comments"></div><label for="commentText">New comment</label><textarea id="commentText" rows="2" placeholder="Note for your future self…"></textarea><button id="addComment" class="primary" style="width:100%;margin-top:7px">Add comment</button>
 <p class="mut">Collaboration note: comments and presence are local to this browser. Share the exported JSON/SVG to collaborate — there is no server sync (see docs/PARITY_AND_LIMITS.md).</p></aside>
 </main><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -40,23 +48,39 @@ const KEY="canvasforge.v1";let uid=()=>Math.random().toString(36).slice(2,9);
 const defaults=()=>({name:"Untitled design",bg:"#ffffff",zoom:1,grid:false,selected:null,comments:[],shapes:[
 {id:uid(),type:"frame",name:"Hero frame",x:60,y:50,w:680,h:460,fill:"#eef2ff",opacity:1,rot:0,text:""},
 {id:uid(),type:"circle",name:"Sun disc",x:520,y:90,w:170,h:170,fill:"#f59e0b",opacity:.95,rot:0,text:""},
-{id:uid(),type:"text",name:"Headline",x:110,y:170,w:430,h:70,fill:"#111827",opacity:1,rot:0,text:"Design anything, locally."},
-{id:uid(),type:"text",name:"Subhead",x:112,y:250,w:400,h:40,fill:"#475569",opacity:1,rot:0,text:"Drag me. Restyle me. Export me."},
+{id:uid(),type:"text",name:"Headline",x:110,y:165,w:600,h:56,fontSize:40,fill:"#111827",opacity:1,rot:0,text:"Design anything, locally."},
+{id:uid(),type:"text",name:"Subhead",x:112,y:245,w:470,h:34,fontSize:21,fill:"#475569",opacity:1,rot:0,text:"Drag me. Restyle me. Export me."},
 {id:uid(),type:"rect",name:"CTA button",x:112,y:330,w:190,h:52,fill:"#7c5cff",opacity:1,rot:0,text:""},
-{id:uid(),type:"text",name:"CTA label",x:145,y:363,w:150,h:30,fill:"#ffffff",opacity:1,rot:0,text:"Get started"}]});
+{id:uid(),type:"text",name:"CTA label",x:132,y:342,w:150,h:30,fontSize:19,align:"center",fill:"#ffffff",opacity:1,rot:0,text:"Get started"}]});
 let state;try{state=JSON.parse(localStorage.getItem(KEY))||defaults()}catch{state=defaults()}
 let undoStack=[],redoStack=[];
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 function snapshot(){undoStack.push(JSON.stringify(state));if(undoStack.length>60)undoStack.shift();redoStack=[]}
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function shapeSVG(s,sel){const common=`data-id="${s.id}" opacity="${s.opacity}" transform="rotate(${s.rot} ${s.x+s.w/2} ${s.y+s.h/2})" style="cursor:move" tabindex="0" role="button" aria-label="${esc(s.name)}"`;
- let el="";if(s.type==="circle")el=`<ellipse ${common} cx="${s.x+s.w/2}" cy="${s.y+s.h/2}" rx="${s.w/2}" ry="${s.h/2}" fill="${s.fill}"/>`;
- else if(s.type==="line")el=`<line ${common} x1="${s.x}" y1="${s.y+s.h}" x2="${s.x+s.w}" y2="${s.y}" stroke="${s.fill}" stroke-width="6" stroke-linecap="round"/>`;
- else if(s.type==="text")el=`<text ${common} x="${s.x}" y="${s.y+s.h*0.75}" font-size="${Math.max(14,s.h*0.62)}" font-weight="700" font-family="system-ui" fill="${s.fill}">${esc(s.text||"Text")}</text>`;
- else if(s.type==="star"){let p="";for(let i=0;i<10;i++){const r=i%2?s.w/4:s.w/2,a=Math.PI*i/5-Math.PI/2;p+=`${s.x+s.w/2+r*Math.cos(a)},${s.y+s.h/2+r*Math.sin(a)} `}el=`<polygon ${common} points="${p}" fill="${s.fill}"/>`}
- else el=`<rect ${common} x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${s.type==="frame"?18:12}" fill="${s.fill}" ${s.type==="frame"?'stroke="#c7d2fe" stroke-width="2"':""}/>`;
- return el+(sel?`<rect class="sel" x="${s.x-4}" y="${s.y-4}" width="${s.w+8}" height="${s.h+8}" fill="none" pointer-events="none"/>`:"")}
+/*ENGINE-PURE-START*/
+function wrapText(text,maxChars){const words=String(text||"").split(/\s+/).filter(Boolean);if(!words.length)return[""];
+ const lines=[];let cur="";for(const w of words){if(cur&&((cur+" "+w).length>maxChars)){lines.push(cur);cur=w}else cur=cur?cur+" "+w:w}
+ if(cur)lines.push(cur);return lines}
+function pathD(points,x,y,sx,sy){if(!points||!points.length)return"";return points.map((pt,i)=>(i?"L":"M")+(x+pt.x*(sx||1)).toFixed(1)+" "+(y+pt.y*(sy||1)).toFixed(1)).join(" ")}
+/*ENGINE-PURE-END*/
+function shapeSVG(s,sel){const common=`data-id="${s.id}" opacity="${s.opacity}" transform="rotate(${s.rot||0} ${s.x+s.w/2} ${s.y+s.h/2})" style="cursor:move${s.shadow?";filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))":""}" tabindex="0" role="button" aria-label="${esc(s.name)}"`;
+ const stroke=s.strokeW?` stroke="${s.stroke||"#111827"}" stroke-width="${s.strokeW}"`:"";
+ const fill=s.grad&&s.fill2?`url(#grad-${s.id})`:s.fill;
+ const defs=s.grad&&s.fill2?`<defs><linearGradient id="grad-${s.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.fill}"/><stop offset="1" stop-color="${s.fill2}"/></linearGradient></defs>`:"";
+ let el="";
+ if(s.type==="circle")el=`<ellipse ${common} cx="${s.x+s.w/2}" cy="${s.y+s.h/2}" rx="${s.w/2}" ry="${s.h/2}" fill="${fill}"${stroke}/>`;
+ else if(s.type==="line")el=`<line ${common} x1="${s.x}" y1="${s.y+s.h}" x2="${s.x+s.w}" y2="${s.y}" stroke="${s.fill}" stroke-width="${s.strokeW||6}" stroke-linecap="round"/>`;
+ else if(s.type==="path")el=`<path ${common} d="${pathD(s.points,s.x,s.y,s.baseW?s.w/s.baseW:1,s.baseH?s.h/s.baseH:1)}" fill="${s.closed?fill:"none"}" stroke="${s.stroke||s.fill}" stroke-width="${s.strokeW||5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ else if(s.type==="image")el=`<image ${common} href="${s.src||""}" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" preserveAspectRatio="xMidYMid slice"/>`;
+ else if(s.type==="text"){const fs=s.fontSize||Math.max(14,s.h*0.62);
+   const lines=wrapText(s.text||"Text",Math.max(4,Math.floor(s.w/(fs*0.54))));
+   const anchor=s.align==="center"?"middle":s.align==="right"?"end":"start";
+   const tx=s.align==="center"?s.x+s.w/2:s.align==="right"?s.x+s.w:s.x;
+   el=`<text ${common} x="${tx}" y="${s.y+fs}" text-anchor="${anchor}" font-size="${fs}" font-weight="700" font-family="system-ui" fill="${fill}">${lines.map((ln,i)=>`<tspan x="${tx}" dy="${i?fs*1.18:0}">${esc(ln)}</tspan>`).join("")}</text>`}
+ else if(s.type==="star"){let pts="";for(let i=0;i<10;i++){const r=i%2?s.w/4:s.w/2,a=Math.PI*i/5-Math.PI/2;pts+=`${s.x+s.w/2+r*Math.cos(a)},${s.y+s.h/2+r*Math.sin(a)} `}el=`<polygon ${common} points="${pts}" fill="${fill}"${stroke}/>`}
+ else el=`<rect ${common} x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${s.radius!=null?s.radius:(s.type==="frame"?18:12)}" fill="${fill}"${stroke||(s.type==="frame"?' stroke="#c7d2fe" stroke-width="2"':"")}/>`;
+ return defs+el+(sel?`<rect class="sel" x="${s.x-4}" y="${s.y-4}" width="${s.w+8}" height="${s.h+8}" fill="none" pointer-events="none"/>`:"")}
 function render(){save();const st=$("#stage");st.setAttribute("width",800*state.zoom);st.setAttribute("height",560*state.zoom);$("#zoomLabel").textContent=Math.round(state.zoom*100)+"%";$("#bg").value=state.bg;$("#grid").checked=state.grid;
  let grid="";if(state.grid){grid='<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#94a3b8" stroke-opacity=".35"/></pattern></defs><rect width="800" height="560" fill="url(#g)"/>'}
  st.innerHTML=`<rect width="800" height="560" fill="${state.bg}"/>`+grid+state.shapes.map(s=>shapeSVG(s,s.id===state.selected)).join("");
@@ -217,7 +241,7 @@ $("#tokJson").onclick=()=>dl("design-tokens.json",JSON.stringify({colors:palette
 $("#copyCss").onclick=()=>{navigator.clipboard?.writeText(tokensCSS());toast("CSS variables copied")};
 $("#copySvg").onclick=()=>{navigator.clipboard?.writeText(standaloneSVG());toast("SVG code copied")};
 $("#htmlBtn").onclick=()=>{syncPage();const pages=state.pages.map(p=>`<section><h2>${esc(p.name)}</h2><svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560"><rect width="800" height="560" fill="${p.bg}"/>${p.shapes.filter(s=>!s.hidden).map(s=>origShapeSVG(s,false)).join("")}</svg></section>`).join("");
-  dl("canvasforge-presentation.html",`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(state.name||"Design")}</title><style>body{font-family:system-ui;background:#0e1220;color:#eef1ff;margin:32px}section{margin-bottom:40px}svg{max-width:100%;height:auto;border-radius:12px}</style></head><body><h1>${esc(state.name||"Design")}</h1>${pages}</body></html>`,"text/html");toast("HTML presentation exported")};
+  dl("canvasforge-presentation.html",`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(state.name||"Design")}</title><style>body{font-family:system-ui;background:#0e1220;color:#eef1ff;margin:32px}section{margin-bottom:40px}svg{max-width:100%;height:auto;border-radius:12px}</style></head><body><h1>${esc(state.name||"Design")}</h1>${pages}</body></html></body></html>`,"text/html");toast("HTML presentation exported")};
 $("#saveVer").onclick=()=>{const n=prompt("Version name","v"+(state.versions.length+1));if(!n)return;
   state.versions.unshift({name:n.slice(0,60),at:new Date().toLocaleString(),data:{shapes:JSON.parse(JSON.stringify(state.shapes)),bg:state.bg,comments:state.comments}});
   state.versions=state.versions.slice(0,20);save();refreshPro();toast("Version saved")};
@@ -251,7 +275,151 @@ addEventListener("pointerup",()=>{if(dragCtx){dragCtx=null;refreshPro()}
 document.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();syncPage();exportJSON()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="p"){e.preventDefault();$("#presentBtn").click()}});
+window.__cf={syncPage,loadPage,refreshPro,multi,origShapeSVG};
 render();refreshPro();
 })();
 
-</script></body></html>
+</script>
+<script>
+/* ===== CanvasForge Engine room v3: pen, images, style, prototype, code export ===== */
+(function(){
+"use strict";
+state.name=state.name||"Untitled design";
+const cf=window.__cf||{syncPage(){},refreshPro(){},multi:new Set()};
+/* quota-safe save + autosave status */
+const origSave=save;let saveWarned=false;
+save=function(){try{origSave();const el=document.querySelector("#saveState");if(el)el.textContent="Saved locally · "+Math.max(1,Math.round(JSON.stringify(state).length/1024))+" KB · offline-ready single file"}
+ catch(e){if(!saveWarned){saveWarned=true;toast("Browser storage full — export JSON now (images are large)")}}};
+/* export must sync current page first (bug fix) */
+const origExportJSON=exportJSON;
+exportJSON=function(){cf.syncPage();origExportJSON()};
+const origUndo=undo,origRedo=redo;
+undo=function(){origUndo();cf.refreshPro()};redo=function(){origRedo();cf.refreshPro()};
+/* zoom that fits container, can exceed it when zooming in */
+const origRender=render;
+render=function(){origRender();const st=$("#stage");st.style.width=(800*state.zoom)+"px";st.style.maxWidth=state.zoom<=1?"100%":"none";refreshStyle()};
+const aside=document.querySelector("aside");
+const panel=document.createElement("div");panel.id="enginePanel";
+panel.innerHTML=`
+<h2 style="margin-top:18px">Engine room</h2>
+<div class="mut" id="saveState" role="status">Saved locally</div>
+<div class="grid2" style="margin-top:8px">
+<button id="penBtn">✎ Pen path</button><button id="penDone" disabled>Finish path</button>
+</div>
+<label for="imgIn">Place image (downscaled, stored locally)</label>
+<input id="imgIn" type="file" accept="image/*">
+<h2 style="margin-top:16px">Style selected</h2>
+<div class="grid2">
+<div><label for="stStroke">Stroke</label><input id="stStroke" type="color" value="#111827"></div>
+<div><label for="stStrokeW">Stroke width</label><input id="stStrokeW" type="number" min="0" max="40" value="0"></div>
+<div><label for="stRadius">Corner radius</label><input id="stRadius" type="number" min="0" max="200" value="12"></div>
+<div><label for="stFont">Font size (text)</label><input id="stFont" type="number" min="8" max="160" value="24"></div>
+<div><label for="stFill2">Gradient to</label><input id="stFill2" type="color" value="#22d3ee"></div>
+<div><label for="stAlign">Text align</label><select id="stAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
+</div>
+<div class="grid2" style="margin-top:8px">
+<button id="stGrad">Toggle gradient</button><button id="stShadow">Toggle shadow</button>
+<button id="flipH">Flip ↔</button><button id="flipV">Flip ↕</button>
+<button id="copyShape">Copy (Ctrl+C)</button><button id="pasteShape">Paste (Ctrl+V)</button>
+</div>
+<h2 style="margin-top:16px">Prototype</h2>
+<label for="linkPage">Click selected shape → go to page</label>
+<select id="linkPage"></select>
+<div class="grid2" style="margin-top:8px"><button id="setLink">Set link</button><button id="protoBtn" class="primary">▶ Prototype</button></div>
+<h2 style="margin-top:16px">Export engine</h2>
+<label for="pngScale">PNG scale</label>
+<select id="pngScale"><option value="1">1× (800×560)</option><option value="2" selected>2× (1600×1120)</option><option value="3">3× (2400×1680)</option></select>
+<div class="grid2" style="margin-top:8px">
+<button id="pngScaled">Export PNG scaled</button><button id="cssBtn">Export page CSS/HTML</button>
+<button id="copyCssSel">Copy selected CSS</button><button id="fitBtn">Zoom to fit</button>
+</div>
+<p class="mut">Pen: click points on the canvas, Finish (or double-click) creates a real vector path. Images are downscaled to ≤900px and kept in this browser only — watch the storage size above. Prototype links work in Prototype mode and are stored in the project JSON.</p>`;
+aside.appendChild(panel);
+function refreshStyle(){const s=sel();const lp=$("#linkPage");
+ if(lp&&state.pages){const cur=lp.value;lp.innerHTML=state.pages.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");if(cur)lp.value=cur}
+ if(!s)return;
+ const set=(id,v)=>{const e=$(id);if(e&&document.activeElement!==e)e.value=v};
+ set("#stStroke",s.stroke||"#111827");set("#stStrokeW",s.strokeW||0);set("#stRadius",s.radius!=null?s.radius:12);
+ set("#stFont",s.fontSize||24);set("#stFill2",s.fill2||"#22d3ee");set("#stAlign",s.align||"left");
+ if(s.linkTo&&lp)lp.value=s.linkTo}
+const need=()=>{const s=sel();if(!s)toast("Select a shape first");return s};
+const bindStyle=(id,fn)=>{$(id).addEventListener("input",e=>{const s=need();if(!s)return;fn(s,e.target.value);render()})};
+bindStyle("#stStroke",(s,v)=>s.stroke=v);bindStyle("#stStrokeW",(s,v)=>s.strokeW=Math.max(0,+v||0));
+bindStyle("#stRadius",(s,v)=>s.radius=Math.max(0,+v||0));bindStyle("#stFont",(s,v)=>s.fontSize=Math.max(8,+v||24));
+bindStyle("#stFill2",(s,v)=>{s.fill2=v});bindStyle("#stAlign",(s,v)=>s.align=v);
+$("#stGrad").onclick=()=>{const s=need();if(!s)return;snapshot();s.fill2=$("#stFill2").value;s.grad=!s.grad;render();toast(s.grad?"Gradient on":"Gradient off")};
+$("#stShadow").onclick=()=>{const s=need();if(!s)return;snapshot();s.shadow=!s.shadow;render()};
+$("#flipH").onclick=()=>{const s=need();if(!s)return;snapshot();s.rot=(360-(s.rot||0))%360;if(s.points)s.points=s.points.map(p=>({x:(s.baseW||s.w)-p.x,y:p.y}));render()};
+$("#flipV").onclick=()=>{const s=need();if(!s)return;snapshot();if(s.points)s.points=s.points.map(p=>({x:p.x,y:(s.baseH||s.h)-p.y}));else s.rot=((s.rot||0)+180)%360;render()};
+/* copy / paste */
+let clipboard=null;
+const doCopy=()=>{const s=need();if(s){clipboard=JSON.parse(JSON.stringify(s));toast("Copied "+s.name)}};
+const doPaste=()=>{if(!clipboard)return toast("Nothing copied yet");snapshot();const c=JSON.parse(JSON.stringify(clipboard));c.id=uid();c.name+=" copy";c.x+=24;c.y+=24;state.shapes.push(c);state.selected=c.id;render()};
+$("#copyShape").onclick=doCopy;$("#pasteShape").onclick=doPaste;
+document.addEventListener("keydown",e=>{const tag=document.activeElement.tagName;if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="c")doCopy();
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="v")doPaste();
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="a"){e.preventDefault();state.shapes.forEach(s=>cf.multi.add(s.id));render();toast(cf.multi.size+" shapes in multi-select")}});
+$("#fitBtn").onclick=()=>{state.zoom=1;render()};
+/* pen tool */
+let pen=null;
+$("#penBtn").onclick=()=>{pen=[];$("#stageWrap").scrollIntoView({block:"center"});$("#penBtn").textContent="✎ Pen: click canvas…";$("#penDone").disabled=false;toast("Pen: click points on the canvas, then Finish path")};
+function finishPen(){if(!pen||pen.length<2){pen=null;$("#penDone").disabled=true;$("#penBtn").textContent="✎ Pen path";return}
+ snapshot();const xs=pen.map(p=>p.x),ys=pen.map(p=>p.y);const x=Math.min(...xs),y=Math.min(...ys);
+ const w=Math.max(8,Math.max(...xs)-x),h=Math.max(8,Math.max(...ys)-y);
+ const s={id:uid(),type:"path",name:"Path "+(state.shapes.length+1),x,y,w,h,baseW:w,baseH:h,
+   points:pen.map(p=>({x:p.x-x,y:p.y-y})),fill:"#7c5cff",stroke:"#7c5cff",strokeW:5,opacity:1,rot:0,text:""};
+ state.shapes.push(s);state.selected=s.id;pen=null;$("#penDone").disabled=true;$("#penBtn").textContent="✎ Pen path";render();toast("Path created ("+s.points.length+" points)")}
+$("#penDone").onclick=finishPen;
+$("#stage").addEventListener("pointerdown",e=>{if(!pen)return;e.preventDefault();e.stopPropagation();
+ const p=svgPoint(e);pen.push({x:Math.round(p.x),y:Math.round(p.y)});
+ const c=document.createElementNS("http://www.w3.org/2000/svg","circle");
+ c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);c.setAttribute("r",6);c.setAttribute("fill","#22d3ee");c.setAttribute("data-pen","1");
+ $("#stage").appendChild(c);toast(pen.length+" pen point(s)")},true);
+$("#stage").addEventListener("dblclick",()=>{if(pen)finishPen()});
+/* image placement with downscale */
+$("#imgIn").onchange=e=>{const f=e.target.files[0];if(!f)return;
+ if(f.size>12_000_000)return toast("Image over 12 MB refused");
+ const url=URL.createObjectURL(f);const img=new Image();
+ img.onload=()=>{const scale=Math.min(1,900/img.naturalWidth,900/img.naturalHeight);
+  const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  const src=c.toDataURL(f.type==="image/png"?"image/png":"image/jpeg",0.85);
+  if(src.length>1_400_000)return toast("Image still too large for local storage — use a smaller one");
+  snapshot();const w=Math.min(420,c.width),h=Math.round(w*c.height/c.width);
+  const s={id:uid(),type:"image",name:f.name.slice(0,40),x:190,y:110,w,h,src,fill:"#ffffff",opacity:1,rot:0,text:""};
+  state.shapes.push(s);state.selected=s.id;render();toast("Image placed ("+Math.round(src.length/1024)+" KB stored locally)")};
+ img.onerror=()=>toast("Could not read that image");img.src=url};
+/* prototype links */
+$("#setLink").onclick=()=>{const s=need();if(!s)return;s.linkTo=$("#linkPage").value;save();
+ const p=state.pages.find(p=>p.id===s.linkTo);toast("Link set: "+s.name+" → "+(p?p.name:"page"))};
+$("#protoBtn").onclick=()=>{cf.syncPage();let i=Math.max(0,state.pages.findIndex(p=>p.id===state.pageId));
+ const ov=document.createElement("div");ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Prototype mode");
+ ov.style.cssText="position:fixed;inset:0;background:#05070fe8;z-index:60;display:grid;place-items:center;padding:20px";
+ const draw=()=>{const p=state.pages[i];
+  ov.innerHTML=`<div style="max-width:960px;width:100%"><div class="row" style="margin-bottom:10px"><span style="align-self:center">▶ Prototype · ${esc(p.name)} · ${i+1}/${state.pages.length} — click linked shapes</span><button id="prClose">✕ Close (Esc)</button></div>
+  <svg width="800" height="560" viewBox="0 0 800 560" style="width:100%;height:auto;background:${p.bg};border-radius:14px"><rect width="800" height="560" fill="${p.bg}"/>${p.shapes.filter(s=>!s.hidden).map(s=>shapeSVG(s,false)).join("")}</svg></div>`;
+  ov.querySelector("#prClose").onclick=close;
+  ov.querySelectorAll("[data-id]").forEach(el=>{const s=p.shapes.find(x=>x.id===el.dataset.id);
+   if(s&&s.linkTo){el.style.cursor="pointer";el.addEventListener("click",()=>{const j=state.pages.findIndex(x=>x.id===s.linkTo);if(j>=0){i=j;draw()}})}})};
+ const close=()=>{ov.remove();document.removeEventListener("keydown",key)};
+ const key=e=>{if(e.key==="Escape")close()};
+ document.addEventListener("keydown",key);document.body.appendChild(ov);draw();ov.querySelector("#prClose").focus()};
+/* scaled PNG + CSS export */
+$("#pngScaled").onclick=()=>{const k=+$("#pngScale").value;const img=new Image();
+ img.onload=()=>{const c=document.createElement("canvas");c.width=800*k;c.height=560*k;
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(b=>download("canvasforge-design-"+k+"x.png",b))};
+ img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(standaloneSVG())};
+function shapeCSS(s){const bg=s.type==="text"?"transparent":(s.grad&&s.fill2?`linear-gradient(135deg,${s.fill},${s.fill2})`:s.fill);
+ return `.${s.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"shape"}{\n  position:absolute;left:${Math.round(s.x)}px;top:${Math.round(s.y)}px;width:${Math.round(s.w)}px;height:${Math.round(s.h)}px;\n  background:${bg};opacity:${s.opacity};border-radius:${s.type==="circle"?"50%":(s.radius!=null?s.radius:12)}px;${s.type==="text"?`\n  color:${s.fill};font:700 ${s.fontSize||24}px system-ui;text-align:${s.align||"left"};`:""}${s.rot?`\n  transform:rotate(${s.rot}deg);`:""}${s.shadow?"\n  box-shadow:0 10px 14px rgba(0,0,0,.35);":""}\n}`}
+$("#copyCssSel").onclick=()=>{const s=need();if(s){navigator.clipboard?.writeText(shapeCSS(s));toast("CSS copied for "+s.name)}};
+$("#cssBtn").onclick=()=>{const body=state.shapes.filter(s=>!s.hidden).map(s=>{
+   const cls=s.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"shape";
+   return s.type==="image"?`  <img class="${cls}" src="" alt="${esc(s.name)}">`:`  <div class="${cls}">${s.type==="text"?esc(s.text||""):""}</div>`}).join("\n");
+ const css=state.shapes.filter(s=>!s.hidden).map(shapeCSS).join("\n");
+ download("canvasforge-page.html",new Blob([`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(state.name)}</title><style>body{margin:0;background:#0e1220}.page{position:relative;width:800px;height:560px;background:${state.bg};margin:24px auto;overflow:hidden}\n${css}</style></head><body><main class="page">\n${body}\n</main></body></html>`],{type:"text/html"}));
+ toast("Page HTML/CSS exported (images need their src filled in)")};
+render();
+})();
+</script>
+</body></html>

@@ -51,3 +51,12 @@ and learning tool, export your JSON, and graduate to a self-hosted stack you con
 - Hardened import (2 MB cap, schema validation, prototype-pollution stripping), CSP meta, ARIA labels, responsive + reduced-motion
 
 These additions are genuinely functional locally; they do not change the hosted-platform limits in the table above.
+
+## Engine room upgrade (v3)
+
+- **Pen tool**: click points on the canvas → real vector `path` shape (movable, resizable, exported in SVG/PNG/JSON). Straight segments only — no Bézier handles yet.
+- **Image placement**: uploads are downscaled to ≤900px and stored as data URLs in the project (≤1.4 MB each); quota failures warn instead of breaking the editor.
+- **Style engine**: stroke colour/width, corner radius, two-stop gradients, shadows, font size, text alignment with automatic word wrapping, flip horizontal/vertical, copy/paste (Ctrl+C/V), select-all multi-select (Ctrl+A).
+- **Prototype mode**: link any shape to a page; in Prototype mode linked shapes are clickable and navigate between pages.
+- **Exports**: PNG at 1×/2×/3×, whole-page HTML/CSS, copy-CSS for the selected shape.
+- Fixes: 1280px and 390px layouts no longer overflow; JSON export syncs the current page before writing; undo/redo refresh the page bar.

@@ -41,5 +41,17 @@ for(const k of ["loadPage","refreshPro","contrast","tokensCSS","saveComp","prese
   check("contrast black/white = 21", Math.abs(contrast("#000000","#ffffff")-21)<0.1);
   check("contrast same colour = 1", Math.abs(contrast("#7c5cff","#7c5cff")-1)<0.01);}}
 
+/* ---- ENGINE v3 tests ---- */
+
+for(const k of ["penBtn","imgIn","protoBtn","pngScaled","cssBtn","linkPage","wrapText","pathD","ENGINE room".toLowerCase(),"Engine room"]) check("engine: "+k, html.toLowerCase().includes(k.toLowerCase()));
+{const a=html.indexOf("/*ENGINE-PURE-START*/"),b=html.indexOf("/*ENGINE-PURE-END*/");
+ check("engine pure extractable",a>0&&b>a);
+ const api=new Function(html.slice(a,b)+"return {wrapText,pathD};")();
+ check("wrapText wraps", api.wrapText("Design anything locally today",10).length>=3);
+ check("wrapText empty", api.wrapText("",10)[0]==="");
+ check("pathD builds", api.pathD([{x:0,y:0},{x:10,y:5}],100,50,2,2)==="M100.0 50.0 L120.0 60.0");}
+check("export syncs page first", html.includes("cf.syncPage();origExportJSON()"));
+check("quota-safe save", html.includes("Browser storage full"));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
