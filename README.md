@@ -1,12 +1,12 @@
 # CanvasForge Studio
 
-![CanvasForge Studio hero](assets/hero.png)
+![CanvasForge Studio hero](assets/hero.svg)
 
 **Design anything, locally — pages, components, tokens and contrast audits in one free file.**
 
 Free forever (MIT) · No account · No build step · No tracking · Your data stays in your browser.
 
-![CanvasForge Studio logo](assets/logo.png)
+![CanvasForge Studio logo](assets/logo.svg)
 
 ## Quick start
 
@@ -47,10 +47,8 @@ One self-contained `index.html`: inline CSS + vanilla JS, an SVG stage re-render
 ```
 .
 ├── index.html                  # the entire application (HTML + CSS + JS)
-├── assets/hero.png             # original hero artwork (1600×900)
-├── assets/logo.png             # original logo (512×512)
-├── assets/logo.svg             # original vector logo
-├── assets/social-preview.png   # social preview (1280×640)
+├── assets/hero.svg             # original hero artwork (vector, 1600×900) — also used as social preview
+├── assets/logo.svg             # original logo (vector)
 ├── docs/PARITY_AND_LIMITS.md   # honest capability comparison
 ├── tests/test.mjs              # Node test suite (no dependencies)
 ├── LICENSE                     # MIT
